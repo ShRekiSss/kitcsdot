@@ -1,0 +1,25 @@
+{
+  "steam_path": "",
+  "steam_api_key": "",
+  "my_steam_id": "",
+  "dota_app_id": 570,
+  "cs2_app_id": 730,
+  "teams": [
+    {"name": "Команда A", "players": []},
+    {"name": "Команда B", "players": []}
+  ],
+  "gsi": {
+    "port": 33000,
+    "path": "/cs2",
+    "autostart": true
+  },
+  "opendota": {
+    "matches_limit": 20,
+    "auto_fetch_on_launch": false
+  },
+  "ui": {
+    "refresh_seconds": 30,
+    "theme": "dark"
+  },
+  "first_run_browser_opened": false
+}
