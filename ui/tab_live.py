@@ -4,7 +4,7 @@ from __future__ import annotations
 import tkinter as tk
 from tkinter import ttk
 
-from .theme import label_frame
+from .theme import BORDER, FG, FONT, MUTED, SURFACE, label_frame
 
 
 class LiveTab(ttk.Frame):
@@ -14,12 +14,10 @@ class LiveTab(ttk.Frame):
         super().__init__(parent, padding=16)
         self.app = app
 
-        ttk.Label(self, text="Живой матч CS2", style="Title.TLabel").pack(anchor="w")
-        ttk.Label(self, text="Данные приходят из CS2 через GSI. Матч сохраняется автоматически после gameover.",
-                  style="Sub.TLabel").pack(anchor="w", pady=(0, 12))
-
         self.info_var = tk.StringVar(value="Нет активного матча. Запустите CS2 с установленным GSI-конфигом.")
-        ttk.Label(self, textvariable=self.info_var, wraplength=900, justify="left").pack(anchor="w", pady=(0, 10))
+        tk.Label(self, textvariable=self.info_var, bg=SURFACE, fg=FG, font=(FONT, 10),
+                 anchor="w", justify="left", wraplength=860, padx=14, pady=12,
+                 highlightthickness=1, highlightbackground=BORDER).pack(fill="x", pady=(0, 12))
 
         frame = label_frame(self, "Подключённые игроки")
         frame.pack(fill="both", expand=True)

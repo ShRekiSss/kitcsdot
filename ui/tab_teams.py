@@ -12,11 +12,7 @@ class TeamsTab(ttk.Frame):
         super().__init__(parent, padding=16)
         self.app = app
 
-        ttk.Label(self, text="Команды и игроки", style="Title.TLabel").pack(anchor="w")
-        ttk.Label(self, text="Steam ID игроков используются для определения команды в матчах",
-                  style="Sub.TLabel").pack(anchor="w", pady=(0, 12))
-
-        tree_frame = label_frame(self, "Составы")
+        tree_frame = label_frame(self, "Составы команд")
         tree_frame.pack(fill="both", expand=True)
         self.tree = ttk.Treeview(tree_frame, columns=("team", "player"), show="headings", height=14)
         self.tree.heading("team", text="Команда")

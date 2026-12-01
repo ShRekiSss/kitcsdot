@@ -5,6 +5,7 @@ import tkinter as tk
 from tkinter import ttk
 
 from core.analyzer import head_to_head, team_summaries
+from .components import DarkCombo
 from .theme import label_frame
 
 
@@ -13,11 +14,7 @@ class StatsTab(ttk.Frame):
         super().__init__(parent, padding=16)
         self.app = app
 
-        ttk.Label(self, text="Статистика команд", style="Title.TLabel").pack(anchor="w")
-        ttk.Label(self, text="Только матчи, где участвуют две и более настроенных команды",
-                  style="Sub.TLabel").pack(anchor="w", pady=(0, 12))
-
-        summary = label_frame(self, "Сводка")
+        summary = label_frame(self, "Сводка команд")
         summary.pack(fill="both", expand=True)
         cols = ("team", "matches", "wins", "losses", "winrate", "kd", "kills", "damage")
         self.tree = ttk.Treeview(summary, columns=cols, show="headings", height=10)
@@ -35,8 +32,8 @@ class StatsTab(ttk.Frame):
         h2h.pack(fill="x", pady=(12, 0))
         self.team_a = tk.StringVar()
         self.team_b = tk.StringVar()
-        self.combo_a = ttk.Combobox(h2h, textvariable=self.team_a, width=18)
-        self.combo_b = ttk.Combobox(h2h, textvariable=self.team_b, width=18)
+        self.combo_a = DarkCombo(h2h, self.team_a, [], width=18)
+        self.combo_b = DarkCombo(h2h, self.team_b, [], width=18)
         self.combo_a.pack(side="left", padx=(0, 6))
         ttk.Label(h2h, text="против").pack(side="left", padx=(0, 6))
         self.combo_b.pack(side="left", padx=(0, 6))
@@ -44,7 +41,7 @@ class StatsTab(ttk.Frame):
         self.h2h_var = tk.StringVar(value="Выберите две команды")
         ttk.Label(h2h, textvariable=self.h2h_var).pack(side="left")
 
-        ttk.Button(self, text="Обновить", command=self.refresh).pack(anchor="e", pady=(10, 0))
+
 
     def refresh(self):
         for item in self.tree.get_children():
@@ -55,8 +52,8 @@ class StatsTab(ttk.Frame):
                 s.name, s.matches, s.wins, s.losses, s.winrate, s.kd, s.kills, s.damage,
             ))
         names = [t.get("name", "") for t in self.app.cfg.get("teams", [])] or list(summaries)
-        self.combo_a["values"] = names
-        self.combo_b["values"] = names
+        self.combo_a.set_values(names)
+        self.combo_b.set_values(names)
         if names and not self.team_a.get():
             self.team_a.set(names[0])
         if len(names) > 1 and not self.team_b.get():

@@ -5,7 +5,8 @@ import tkinter as tk
 from tkinter import ttk
 
 from core.analyzer import format_duration
-from .theme import label_frame
+from .components import DarkCombo
+from .theme import GREEN, RED, label_frame
 
 
 class MatchesTab(ttk.Frame):
@@ -17,14 +18,12 @@ class MatchesTab(ttk.Frame):
 
         header = ttk.Frame(self)
         header.pack(fill="x")
-        ttk.Label(header, text="История матчей", style="Title.TLabel").pack(side="left")
         self.filter_var = tk.StringVar(value="Все")
-        ttk.Label(header, text="  Фильтр:").pack(side="left", padx=(16, 4))
-        combo = ttk.Combobox(header, textvariable=self.filter_var, values=["Все", "dota", "cs2", "manual"],
-                             state="readonly", width=10)
+        ttk.Label(header, text="Игра:").pack(side="left", padx=(0, 6))
+        combo = DarkCombo(header, self.filter_var,
+                          ["Все", "dota", "cs2", "manual"], width=10,
+                          command=lambda _v: self.refresh())
         combo.pack(side="left")
-        combo.bind("<<ComboboxSelected>>", lambda e: self.refresh())
-        ttk.Button(header, text="Обновить", command=self.refresh).pack(side="right")
 
         top = label_frame(self, "Матчи")
         top.pack(fill="both", expand=True, pady=(12, 0))
@@ -41,12 +40,16 @@ class MatchesTab(ttk.Frame):
         scroll = ttk.Scrollbar(top, orient="vertical", command=self.tree.yview)
         scroll.pack(side="right", fill="y")
         self.tree.configure(yscrollcommand=scroll.set)
+        self.tree.tag_configure("win", foreground=GREEN)
+        self.tree.tag_configure("loss", foreground=RED)
         self.tree.bind("<<TreeviewSelect>>", self._on_select)
 
         bottom = label_frame(self, "Статистика игроков выбранного матча")
         bottom.pack(fill="both", expand=True, pady=(12, 0))
+        pwrap = ttk.Frame(bottom)
+        pwrap.pack(fill="both", expand=True)
         pcols = ("name", "team", "hero", "kda", "kills", "deaths", "assists", "damage", "gpm", "xpm", "adr", "hs", "weapon", "win", "sid")
-        self.ptree = ttk.Treeview(bottom, columns=pcols, show="headings", height=10)
+        self.ptree = ttk.Treeview(pwrap, columns=pcols, show="headings", height=10)
         pheads = {
             "name": ("Игрок", 150), "team": ("Команда", 110), "hero": ("Герой/оружие", 120),
             "kda": ("KDA", 60), "kills": ("K", 45), "deaths": ("D", 45), "assists": ("A", 45),
@@ -57,7 +60,12 @@ class MatchesTab(ttk.Frame):
         for col, (text, width) in pheads.items():
             self.ptree.heading(col, text=text)
             self.ptree.column(col, width=width, anchor="w")
-        self.ptree.pack(fill="both", expand=True)
+        self.ptree.tag_configure("win", foreground=GREEN)
+        self.ptree.tag_configure("loss", foreground=RED)
+        hscroll = ttk.Scrollbar(pwrap, orient="horizontal", command=self.ptree.xview)
+        self.ptree.configure(xscrollcommand=hscroll.set)
+        hscroll.pack(side="bottom", fill="x")
+        self.ptree.pack(side="top", fill="both", expand=True)
 
     def refresh(self):
         for item in self.tree.get_children():
@@ -69,7 +77,8 @@ class MatchesTab(ttk.Frame):
         for match in matches:
             if filt != "Все" and match.game != filt:
                 continue
-            self.tree.insert("", "end", iid=match.id, values=(
+            tag = "win" if match.winner in match.teams else "loss"
+            self.tree.insert("", "end", iid=match.id, tags=(tag,), values=(
                 match.date, match.game, ", ".join(match.teams), match.score,
                 match.winner, format_duration(match.duration_sec), match.source,
             ))
@@ -84,7 +93,7 @@ class MatchesTab(ttk.Frame):
         if not match:
             return
         for p in match.players:
-            self.ptree.insert("", "end", values=(
+            self.ptree.insert("", "end", tags=("win" if p.won else "loss",), values=(
                 p.name, p.team, p.hero, p.kda, p.kills, p.deaths, p.assists,
                 p.damage, p.gpm, p.xpm, p.adr, p.hs_percent, p.weapon,
                 "Да" if p.won else "Нет", p.steam_id,

@@ -14,9 +14,8 @@ class SettingsTab(ttk.Frame):
         self.app = app
         cfg = app.cfg
 
-        ttk.Label(self, text="Настройки", style="Title.TLabel").pack(anchor="w")
         ttk.Label(self, text="Steam API ключ: https://steamcommunity.com/dev/apikey",
-                  style="Sub.TLabel").pack(anchor="w", pady=(0, 12))
+                  style="Sub.TLabel").pack(anchor="w", pady=(0, 10))
 
         frame = label_frame(self, "Основное")
         frame.pack(fill="x")
