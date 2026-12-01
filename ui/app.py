@@ -30,6 +30,7 @@ class LauncherApp(tk.Tk):
         self.matches = storage.load_matches()
         self.team_map = self._build_team_map()
         self._autodetect_steam()
+        self._steam_was_started = steam_detect.ensure_steam(self.cfg.get("steam_path", ""))
         self._maybe_open_browser()
         self.gsi_server: GSIServer | None = None
         self.gsi_tracker = GSITracker(
@@ -63,6 +64,9 @@ class LauncherApp(tk.Tk):
         for key, label in [("launcher", "Лаунчер"), ("live", "Живой матч"), ("teams", "Команды"),
                            ("matches", "Матчи"), ("stats", "Статистика"), ("settings", "Настройки")]:
             notebook.add(self.tabs[key], text=label)
+
+        if self._steam_was_started:
+            self.tabs["launcher"].set_status("Steam не был запущен — запускаем его автоматически…")
 
         self.protocol("WM_DELETE_WINDOW", self._on_close)
         if self.cfg["gsi"].get("autostart", True):
@@ -206,6 +210,9 @@ class LauncherApp(tk.Tk):
     def _on_tick(self) -> None:
         self._refresh_tabs()
         self._schedule_refresh()
+
+    def run(self) -> None:
+        self.mainloop()
 
     def _on_close(self) -> None:
         self.save_all()

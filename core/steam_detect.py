@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import subprocess
 from typing import List, Tuple
 
 STEAM_KEYS = [
@@ -79,3 +80,25 @@ def local_accounts(steam_path: str) -> List[Tuple[str, str, str]]:
 def _vdf_value(line: str) -> str:
     parts = line.split('"')
     return parts[3] if len(parts) > 3 else ""
+
+
+def is_steam_running() -> bool:
+    """Проверяет, запущен ли steam.exe через tasklist."""
+    try:
+        result = subprocess.run(
+            ["tasklist", "/FI", "IMAGENAME eq steam.exe"],
+            capture_output=True, text=True, timeout=8,
+        )
+        return "steam.exe" in (result.stdout or "").lower()
+    except Exception:
+        return False
+
+
+def ensure_steam(steam_path: str) -> bool:
+    """Если Steam не запущен — открывает его. Возвращает True, если запустили."""
+    if is_steam_running():
+        return False
+    if steam_path and os.path.exists(steam_path):
+        subprocess.Popen([steam_path], close_fds=True)
+        return True
+    return False
