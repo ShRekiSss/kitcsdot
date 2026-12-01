@@ -1,4 +1,4 @@
-# Лаунчер статистики Dota 2 / CS2
+# kitcsdot — лаунчер статистики Dota 2 / CS2
 
 Python + tkinter. Собирает статистику матчей между командами из трёх источников:
 - **OpenDota API** — матчи Dota 2 (герои, KDA, GPM/XPM, урон, длительность).
@@ -7,7 +7,7 @@ Python + tkinter. Собирает статистику матчей между 
 
 ## Запуск
 
-Готовый exe: `dist\DotaCS_Launcher.exe` (собрать заново: `build_exe.bat`).
+Готовый exe: `dist\kitcsdot.exe` (собрать заново: `build_exe.bat`).
 
 Из исходников:
 ```powershell
@@ -17,7 +17,7 @@ python main.py
 
 Без сторонних библиотек — только стандартная библиотека Python 3.10+ (для пересборки нужен PyInstaller, для генерации котиков — Pillow).
 
-Репозиторий: https://github.com/ShRekiSss/dota-cs-launcher
+Репозиторий: https://github.com/ShRekiSss/kitcsdot
 
 ## Автоматика
 
