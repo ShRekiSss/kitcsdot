@@ -1,24 +1,29 @@
-"""Вкладка настроек лаучера."""
+"""Вкладка настроек: Steam, API и GSI."""
 from __future__ import annotations
 
 import tkinter as tk
 from tkinter import messagebox, simpledialog, ttk
 
 from core import browser, steam_detect
-from .theme import label_frame
+from . import theme
+from .widgets import RoundedButton, SectionCard
 
 
-class SettingsTab(ttk.Frame):
+class SettingsTab(tk.Frame):
     def __init__(self, parent, app):
-        super().__init__(parent, padding=16)
+        super().__init__(parent, bg=theme.BG)
         self.app = app
         cfg = app.cfg
 
-        ttk.Label(self, text="Steam API ключ: https://steamcommunity.com/dev/apikey",
-                  style="Sub.TLabel").pack(anchor="w", pady=(0, 10))
+        bar = tk.Frame(self, bg=theme.BG)
+        bar.pack(side="bottom", fill="x", pady=(12, 0))
+        RoundedButton(bar, "Сохранить настройки", self._save, "accent").pack(side="left")
+        RoundedButton(bar, "Перезапустить GSI", self._restart_gsi).pack(side="left", padx=(8, 0))
 
-        frame = label_frame(self, "Основное")
-        frame.pack(fill="x")
+        card = SectionCard(self, "Подключение",
+                           "Steam Web API ключ: steamcommunity.com/dev/apikey")
+        card.pack(fill="both", expand=True, pady=(0, 12))
+
         self.vars = {
             "steam_path": tk.StringVar(value=cfg["steam_path"]),
             "steam_api_key": tk.StringVar(value=cfg["steam_api_key"]),
@@ -28,35 +33,36 @@ class SettingsTab(ttk.Frame):
             "opendota.matches_limit": tk.StringVar(value=str(cfg["opendota"]["matches_limit"])),
             "gsi.autostart": tk.BooleanVar(value=bool(cfg["gsi"]["autostart"])),
         }
+        form = card.content
         rows = [
             ("Steam.exe", "steam_path"),
             ("Steam Web API ключ", "steam_api_key"),
-            ("Мой Steam ID (64)", "my_steam_id"),
+            ("Ваш Steam ID (64)", "my_steam_id"),
             ("GSI порт", "gsi.port"),
             ("GSI путь", "gsi.path"),
             ("Лимит матчей Dota", "opendota.matches_limit"),
         ]
         for i, (label, key) in enumerate(rows):
-            ttk.Label(frame, text=label).grid(row=i, column=0, sticky="w", pady=4)
-            entry = ttk.Entry(frame, textvariable=self.vars[key], width=48)
+            tk.Label(form, text=label, bg=theme.SURFACE, fg=theme.MUTED,
+                     font=(theme.FONT, 9), anchor="w").grid(row=i, column=0,
+                                                            sticky="w", pady=7)
+            entry = ttk.Entry(form, textvariable=self.vars[key], width=52)
             if key == "steam_api_key":
-                entry.configure(show="*")
-            entry.grid(row=i, column=1, sticky="ew", padx=(12, 0), pady=4)
-        ttk.Checkbutton(frame, text="Запускать GSI-сервер при старте",
-                        variable=self.vars["gsi.autostart"]).grid(row=len(rows), column=1, sticky="w", pady=6)
-        frame.columnconfigure(1, weight=1)
+                entry.configure(show="•")
+            entry.grid(row=i, column=1, sticky="ew", padx=(16, 0), pady=7)
+        ttk.Checkbutton(form, text="Запускать GSI-сервер при старте",
+                        variable=self.vars["gsi.autostart"]).grid(
+            row=len(rows), column=1, sticky="w", pady=(10, 0))
+        form.columnconfigure(1, weight=1)
 
-        helper = label_frame(self, "Помощь")
-        helper.pack(fill="x", pady=(12, 0))
-        ttk.Button(helper, text="Найти Steam", command=self._detect_steam).pack(side="left", padx=(0, 6))
-        ttk.Button(helper, text="Открыть API-ключ", command=browser.open_api_key).pack(side="left", padx=(0, 6))
-        ttk.Button(helper, text="Мой профиль / SteamID", command=browser.open_profile).pack(side="left", padx=(0, 6))
-        ttk.Button(helper, text="Аккаунты на этом ПК", command=self._detect_accounts).pack(side="left")
-
-        buttons = ttk.Frame(self)
-        buttons.pack(fill="x", pady=(12, 0))
-        ttk.Button(buttons, text="Сохранить настройки", command=self._save).pack(side="left")
-        ttk.Button(buttons, text="Перезапустить GSI", command=self._restart_gsi).pack(side="left", padx=(8, 0))
+        helper = SectionCard(self, "Помощь", height=136)
+        helper.pack(fill="x")
+        hrow = tk.Frame(helper.content, bg=theme.SURFACE)
+        hrow.pack(fill="x")
+        RoundedButton(hrow, "Найти Steam", self._detect_steam).pack(side="left")
+        RoundedButton(hrow, "Открыть API-ключ", browser.open_api_key).pack(side="left", padx=(8, 0))
+        RoundedButton(hrow, "Мой профиль / SteamID", browser.open_profile).pack(side="left", padx=(8, 0))
+        RoundedButton(hrow, "Найти аккаунты Steam", self._detect_accounts).pack(side="left", padx=(8, 0))
 
     def _detect_steam(self):
         found = steam_detect.find_steam()
@@ -73,13 +79,15 @@ class SettingsTab(ttk.Frame):
         if not accounts:
             messagebox.showinfo("Аккаунты", "Локальные аккаунты не найдены (loginusers.vdf).")
             return
-        lines = [f"{i}. {persona or account} — {sid}" for i, (sid, account, persona) in enumerate(accounts, 1)]
-        messagebox.showinfo("Аккаунты на этом ПК", "\n".join(lines))
+        lines = [f"{i}. {persona or account} — {sid}"
+                 for i, (sid, account, persona) in enumerate(accounts, 1)]
+        messagebox.showinfo("Аккаунты Steam", "\n".join(lines))
         if len(accounts) == 1:
             index = 1
         else:
-            index = simpledialog.askinteger("Выбор", f"Какой аккаунт использовать? (1-{len(accounts)})",
-                                            parent=self, minvalue=1, maxvalue=len(accounts))
+            index = simpledialog.askinteger(
+                "Выбор", f"Введите номер аккаунта (1-{len(accounts)})",
+                parent=self, minvalue=1, maxvalue=len(accounts))
         if index:
             self.vars["my_steam_id"].set(accounts[index - 1][0])
 

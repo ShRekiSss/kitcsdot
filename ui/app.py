@@ -17,6 +17,7 @@ from core.opendota import fetch_recent
 from core.steam_api import fetch_cs2_lifetime, get_player_names
 from . import theme
 from .page_dashboard import DashboardPage
+from .widgets import NavItem, RoundedButton
 from .tab_live import LiveTab
 from .tab_matches import MatchesTab
 from .tab_settings import SettingsTab
@@ -77,12 +78,14 @@ class LauncherApp(tk.Tk):
         sidebar.pack_propagate(False)
         self._build_brand(sidebar)
 
+        icons = {"dashboard": "▦", "live": "◉", "teams": "◇",
+                 "matches": "≡", "stats": "▤", "settings": "⚙"}
         self.nav_buttons = {}
         for key, label, _ in PAGES:
-            btn = ttk.Button(sidebar, text=f"  {label}", style="Nav.TButton",
-                             command=lambda k=key: self.show_page(k))
-            btn.pack(fill="x", padx=10, pady=1)
-            self.nav_buttons[key] = btn
+            item = NavItem(sidebar, icons.get(key, "•"), label,
+                           command=lambda k=key: self.show_page(k))
+            item.pack(fill="x", padx=11, pady=1)
+            self.nav_buttons[key] = item
 
         self.sidebar_status = tk.Label(sidebar, text="GSI: выключен", bg=theme.SIDEBAR,
                                        fg=theme.MUTED, font=(theme.FONT, 8), anchor="w")
@@ -103,10 +106,10 @@ class LauncherApp(tk.Tk):
                                  font=(theme.FONT, 9), anchor="w")
         self.page_sub.pack(anchor="w", pady=(2, 0))
         self.header_pill = tk.Label(header, text="  GSI: —  ", bg=theme.ELEVATED,
-                                    fg=theme.MUTED, font=(theme.FONT, 8, "bold"), pady=5)
+                                    fg=theme.MUTED, font=(theme.FONT, 8, "bold"), pady=6)
         self.header_pill.pack(side="right", padx=(10, 0))
-        ttk.Button(header, text="⟳ Обновить", style="Ghost.TButton",
-                   command=self._refresh_tabs).pack(side="right")
+        RoundedButton(header, "⟳  Обновить", self._refresh_tabs, "ghost",
+                      height=34).pack(side="right")
 
         tk.Frame(main, bg=theme.BORDER, height=1).pack(fill="x", padx=26, pady=(14, 0))
         self.content = tk.Frame(main, bg=theme.BG)
@@ -137,8 +140,8 @@ class LauncherApp(tk.Tk):
                  font=(theme.FONT, 8), anchor="w").pack(anchor="w")
 
     def show_page(self, page: str) -> None:
-        for key, btn in self.nav_buttons.items():
-            btn.configure(style="NavActive.TButton" if key == page else "Nav.TButton")
+        for key, item in self.nav_buttons.items():
+            item.set_active(key == page)
         for frame in self.pages.values():
             frame.pack_forget()
         self.pages[page].pack(fill="both", expand=True)

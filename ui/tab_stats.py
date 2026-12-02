@@ -1,47 +1,50 @@
-"""Вкладка сводной статистики и личных встреч команд."""
+"""Вкладка статистики и личных встреч: сводка команд."""
 from __future__ import annotations
 
 import tkinter as tk
 from tkinter import ttk
 
 from core.analyzer import head_to_head, team_summaries
+from . import theme
 from .components import DarkCombo
-from .theme import label_frame
+from .widgets import RoundedButton, SectionCard
 
 
-class StatsTab(ttk.Frame):
+class StatsTab(tk.Frame):
     def __init__(self, parent, app):
-        super().__init__(parent, padding=16)
+        super().__init__(parent, bg=theme.BG)
         self.app = app
 
-        summary = label_frame(self, "Сводка команд")
-        summary.pack(fill="both", expand=True)
+        summary = SectionCard(self, "Сводка команд")
+        summary.pack(fill="both", expand=True, pady=(0, 12))
         cols = ("team", "matches", "wins", "losses", "winrate", "kd", "kills", "damage")
-        self.tree = ttk.Treeview(summary, columns=cols, show="headings", height=10)
+        self.tree = ttk.Treeview(summary.content, columns=cols, show="headings", height=10)
         heads = {
-            "team": ("Команда", 160), "matches": ("Матчей", 70), "wins": ("Побед", 70),
-            "losses": ("Поражений", 90), "winrate": ("Winrate %", 90), "kd": ("KDA", 60),
-            "kills": ("Убийств", 80), "damage": ("Урон", 90),
+            "team": ("Команда", 180), "matches": ("Матчи", 80), "wins": ("Победы", 80),
+            "losses": ("Поражения", 100), "winrate": ("Winrate %", 100), "kd": ("KDA", 70),
+            "kills": ("Убийства", 90), "damage": ("Урон", 100),
         }
         for col, (text, width) in heads.items():
             self.tree.heading(col, text=text)
             self.tree.column(col, width=width, anchor="w")
         self.tree.pack(fill="both", expand=True)
 
-        h2h = label_frame(self, "Личная встреча")
-        h2h.pack(fill="x", pady=(12, 0))
+        h2h = SectionCard(self, "Личные встречи", height=176)
+        h2h.pack(fill="x")
+        row = tk.Frame(h2h.content, bg=theme.SURFACE)
+        row.pack(fill="x")
         self.team_a = tk.StringVar()
         self.team_b = tk.StringVar()
-        self.combo_a = DarkCombo(h2h, self.team_a, [], width=18)
-        self.combo_b = DarkCombo(h2h, self.team_b, [], width=18)
-        self.combo_a.pack(side="left", padx=(0, 6))
-        ttk.Label(h2h, text="против").pack(side="left", padx=(0, 6))
-        self.combo_b.pack(side="left", padx=(0, 6))
-        ttk.Button(h2h, text="Показать", command=self._show_h2h).pack(side="left", padx=(0, 8))
+        self.combo_a = DarkCombo(row, self.team_a, [], width=18)
+        self.combo_b = DarkCombo(row, self.team_b, [], width=18)
+        self.combo_a.pack(side="left")
+        tk.Label(row, text="против", bg=theme.SURFACE, fg=theme.MUTED,
+                 font=(theme.FONT, 9)).pack(side="left", padx=10)
+        self.combo_b.pack(side="left")
+        RoundedButton(row, "Показать", self._show_h2h, "accent").pack(side="left", padx=(12, 0))
         self.h2h_var = tk.StringVar(value="Выберите две команды")
-        ttk.Label(h2h, textvariable=self.h2h_var).pack(side="left")
-
-
+        tk.Label(h2h.content, textvariable=self.h2h_var, bg=theme.SURFACE,
+                 fg=theme.MUTED, font=(theme.FONT, 9)).pack(anchor="w", pady=(10, 0))
 
     def refresh(self):
         for item in self.tree.get_children():
@@ -66,5 +69,5 @@ class StatsTab(ttk.Frame):
         result = head_to_head(self.app.matches, a, b)
         wins = result["wins"]
         self.h2h_var.set(
-            f"{a}: {wins[a]} побед | {b}: {wins[b]} побед | всего матчей: {result['total']}"
+            f"{a}: {wins[a]} побед  |  {b}: {wins[b]} побед  |  всего матчей: {result['total']}"
         )

@@ -33,10 +33,10 @@ def setup_theme(root: tk.Tk) -> None:
     style.configure("TButton", background=ELEVATED, foreground=FG,
                     padding=(10, 7), borderwidth=0, font=(FONT, 9))
     style.map("TButton", background=[("active", BORDER)])
-    style.configure("TLabelframe", background=BG, bordercolor=BORDER,
-                    lightcolor=BORDER, darkcolor=BORDER, relief="solid", borderwidth=1)
+    style.configure("TLabelframe", background=BG, bordercolor=BG,
+                    lightcolor=BG, darkcolor=BG, relief="flat", borderwidth=0)
     style.configure("TLabelframe.Label", background=BG, foreground=MUTED,
-                    font=(FONT, 9, "bold"))
+                    font=(FONT, 9, "bold"), padding=(0, 4))
     style.configure("TCheckbutton", background=BG, foreground=FG,
                     indicatorbackground=ELEVATED, indicatorforeground=ACCENT,
                     indicatorrelief="flat")
@@ -86,12 +86,17 @@ def setup_theme(root: tk.Tk) -> None:
               foreground=[("readonly", FG)],
               selectbackground=[("readonly", ELEVATED)],
               selectforeground=[("readonly", FG)])
-    style.configure("Vertical.TScrollbar", background=BORDER, troughcolor=SURFACE,
-                    bordercolor=SURFACE, arrowcolor=MUTED, borderwidth=0,
-                    lightcolor=BORDER, darkcolor=BORDER)
-    style.configure("Horizontal.TScrollbar", background=BORDER, troughcolor=SURFACE,
-                    bordercolor=SURFACE, arrowcolor=MUTED, borderwidth=0,
-                    lightcolor=BORDER, darkcolor=BORDER)
+    for orient in ("Vertical", "Horizontal"):
+        name = f"{orient}.TScrollbar"
+        style.configure(name, background=BORDER, troughcolor=SURFACE,
+                        bordercolor=SURFACE, arrowcolor=MUTED, borderwidth=0,
+                        relief="flat", lightcolor=BORDER, darkcolor=BORDER)
+        style.map(name,
+                  background=[("disabled", "#222739"), ("active", "#3a4258")],
+                  troughcolor=[("disabled", SURFACE), ("active", SURFACE)],
+                  arrowcolor=[("disabled", "#4a5066"), ("active", FG)],
+                  lightcolor=[("disabled", "#222739"), ("active", "#3a4258")],
+                  darkcolor=[("disabled", "#222739"), ("active", "#3a4258")])
     style.configure("TNotebook", background=BG, borderwidth=0)
     style.configure("Title.TLabel", font=(FONT, 19, "bold"), foreground=FG)
     style.configure("Sub.TLabel", font=(FONT, 10), foreground=MUTED)

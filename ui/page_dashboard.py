@@ -7,6 +7,7 @@ from tkinter import ttk
 from core.analyzer import team_summaries
 from . import theme
 from .components import BarRow, FormStrip, KpiCard
+from .widgets import RoundedButton, RoundedFrame
 
 
 class DashboardPage(tk.Frame):
@@ -26,18 +27,17 @@ class DashboardPage(tk.Frame):
         middle = tk.Frame(self, bg=theme.BG)
         middle.pack(fill="both", expand=True, pady=(12, 0))
 
-        self.left = tk.Frame(middle, bg=theme.SURFACE, highlightthickness=1,
-                             highlightbackground=theme.BORDER)
+        self.left = RoundedFrame(middle, radius=14)
         self.left.pack(side="left", fill="both", expand=True, padx=(0, 10))
+        self.left_body = self.left.body
 
-        self.right = tk.Frame(middle, bg=theme.SURFACE, highlightthickness=1,
-                              highlightbackground=theme.BORDER, width=330)
+        self.right = RoundedFrame(middle, radius=14, width=334)
         self.right.pack(side="right", fill="y")
-        self.right.pack_propagate(False)
+        self.right_body = self.right.body
 
-        self.bottom = tk.Frame(self, bg=theme.BG)
+        self.bottom = RoundedFrame(self, radius=14, height=78)
         self.bottom.pack(fill="x", pady=(12, 0))
-        self._build_actions(self.bottom)
+        self._build_actions(self.bottom.body)
 
     def _clear(self, frame):
         for child in frame.winfo_children():
@@ -54,14 +54,14 @@ class DashboardPage(tk.Frame):
         return head
 
     def _render_recent(self):
-        self._clear(self.left)
+        self._clear(self.left_body)
         matches = sorted(self.app.matches, key=lambda m: m.date, reverse=True)
-        self._heading(self.left, "Последние матчи", f"всего: {len(matches)}")
-        strip = FormStrip(self.left)
+        self._heading(self.left_body, "Последние матчи", f"всего: {len(matches)}")
+        strip = FormStrip(self.left_body)
         strip.pack(fill="x", padx=16)
         self._place_strip(strip, matches)
 
-        rows = tk.Frame(self.left, bg=theme.SURFACE)
+        rows = tk.Frame(self.left_body, bg=theme.SURFACE)
         rows.pack(fill="both", expand=True, padx=16, pady=(10, 14))
         if not matches:
             tk.Label(rows, text="Пока нет матчей. Запустите игру и обновите статистику.",
@@ -97,9 +97,9 @@ class DashboardPage(tk.Frame):
                  font=(theme.FONT, 8), width=10, anchor="e").pack(side="right")
 
     def _render_teams(self):
-        self._clear(self.right)
-        self._heading(self.right, "Команды", "winrate")
-        body = tk.Frame(self.right, bg=theme.SURFACE)
+        self._clear(self.right_body)
+        self._heading(self.right_body, "Команды", "winrate")
+        body = tk.Frame(self.right_body, bg=theme.SURFACE)
         body.pack(fill="x", padx=16, pady=(0, 12))
         summaries = team_summaries(self.app.matches)
         if not summaries:
@@ -114,21 +114,14 @@ class DashboardPage(tk.Frame):
                     theme.GREEN if s.winrate >= 50 else theme.RED)
 
     def _build_actions(self, parent):
-        wrap = tk.Frame(parent, bg=theme.SURFACE, highlightthickness=1,
-                        highlightbackground=theme.BORDER)
-        wrap.pack(fill="x")
-        inner = tk.Frame(wrap, bg=theme.SURFACE)
-        inner.pack(fill="x", padx=16, pady=12)
+        inner = tk.Frame(parent, bg=theme.SURFACE)
+        inner.pack(fill="x", padx=18, pady=15)
         tk.Label(inner, text="Быстрый старт", bg=theme.SURFACE, fg=theme.FG,
                  font=(theme.FONT, 11, "bold")).pack(side="left", padx=(0, 16))
-        ttk.Button(inner, text="▶ Dota 2", style="Accent.TButton",
-                   command=self.app.launch_dota).pack(side="left", padx=(0, 8))
-        ttk.Button(inner, text="▶ CS2", style="Accent.TButton",
-                   command=self.app.launch_cs2).pack(side="left", padx=(0, 8))
-        ttk.Button(inner, text="⟳ OpenDota", style="Ghost.TButton",
-                   command=self.app.fetch_dota).pack(side="left", padx=(0, 8))
-        ttk.Button(inner, text="⟳ Steam API", style="Ghost.TButton",
-                   command=self.app.fetch_cs2_steam).pack(side="left")
+        RoundedButton(inner, "▶  Dota 2", self.app.launch_dota, "accent").pack(side="left", padx=(0, 8))
+        RoundedButton(inner, "▶  CS2", self.app.launch_cs2, "accent").pack(side="left", padx=(0, 8))
+        RoundedButton(inner, "⟳  OpenDota", self.app.fetch_dota, "ghost").pack(side="left", padx=(0, 8))
+        RoundedButton(inner, "⟳  Steam API", self.app.fetch_cs2_steam, "ghost").pack(side="left")
         self.status = tk.Label(inner, text="", bg=theme.SURFACE, fg=theme.MUTED,
                                font=(theme.FONT, 9), anchor="e")
         self.status.pack(side="right")

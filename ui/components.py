@@ -5,25 +5,26 @@ import tkinter as tk
 from tkinter import ttk
 
 from . import theme
+from .widgets import RoundedFrame
 
 
-class KpiCard(tk.Frame):
-    """Карточка с большой цифрой и подписью."""
+class KpiCard(RoundedFrame):
+    """Скруглённая карточка с большой цифрой и подписью."""
 
     def __init__(self, parent, title: str, value: str = "—", accent: str = theme.ACCENT):
-        super().__init__(parent, bg=theme.SURFACE, highlightthickness=1,
-                         highlightbackground=theme.BORDER)
+        super().__init__(parent, radius=14, height=104)
         self.accent = accent
-        bar = tk.Frame(self, bg=accent, height=3)
-        bar.pack(fill="x")
-        body = tk.Frame(self, bg=theme.SURFACE)
-        body.pack(fill="both", expand=True, padx=16, pady=(12, 14))
-        self.title = tk.Label(body, text=title.upper(), bg=theme.SURFACE, fg=theme.MUTED,
-                              font=(theme.FONT, 8, "bold"), anchor="w")
-        self.title.pack(fill="x")
+        body = self.body
+        top = tk.Frame(body, bg=theme.SURFACE)
+        top.pack(fill="x", padx=16, pady=(14, 0))
+        dot = tk.Canvas(top, width=8, height=8, bg=theme.SURFACE, highlightthickness=0)
+        dot.pack(side="left", padx=(0, 8))
+        dot.create_oval(0, 0, 8, 8, fill=accent, outline="")
+        tk.Label(top, text=title.upper(), bg=theme.SURFACE, fg=theme.MUTED,
+                 font=(theme.FONT, 8, "bold"), anchor="w").pack(side="left")
         self.value = tk.Label(body, text=value, bg=theme.SURFACE, fg=theme.FG,
-                              font=(theme.FONT, 22, "bold"), anchor="w")
-        self.value.pack(fill="x", pady=(2, 0))
+                              font=(theme.FONT, 24, "bold"), anchor="w")
+        self.value.pack(fill="x", padx=16, pady=(4, 0))
 
     def set_value(self, text: str, color: str | None = None) -> None:
         self.value.configure(text=text, fg=color or theme.FG)

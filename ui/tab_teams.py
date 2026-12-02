@@ -4,32 +4,39 @@ from __future__ import annotations
 import tkinter as tk
 from tkinter import messagebox, simpledialog, ttk
 
-from .theme import label_frame
+from . import theme
+from .widgets import RoundedButton, SectionCard
 
 
-class TeamsTab(ttk.Frame):
+class TeamsTab(tk.Frame):
     def __init__(self, parent, app):
-        super().__init__(parent, padding=16)
+        super().__init__(parent, bg=theme.BG)
         self.app = app
 
-        tree_frame = label_frame(self, "Составы команд")
-        tree_frame.pack(fill="both", expand=True)
-        self.tree = ttk.Treeview(tree_frame, columns=("team", "player"), show="headings", height=14)
+        bar = tk.Frame(self, bg=theme.BG)
+        bar.pack(side="bottom", fill="x", pady=(12, 0))
+        RoundedButton(bar, "Добавить команду", self._add_team, "accent").pack(side="left")
+        RoundedButton(bar, "Добавить игрока", self._add_player).pack(side="left", padx=(8, 0))
+        RoundedButton(bar, "Удалить выбранное", self._remove, "danger").pack(side="left", padx=(8, 0))
+        RoundedButton(bar, "Сохранить", self._save, "accent").pack(side="right")
+
+        card = SectionCard(self, "Составы команд",
+                           "двойной клик — добавить игрока")
+        card.pack(fill="both", expand=True)
+
+        table = tk.Frame(card.content, bg=theme.SURFACE)
+        table.pack(fill="both", expand=True)
+        self.tree = ttk.Treeview(table, columns=("team", "player"),
+                                 show="headings", height=14)
         self.tree.heading("team", text="Команда")
         self.tree.heading("player", text="Steam ID игрока")
-        self.tree.column("team", width=220)
-        self.tree.column("player", width=360)
+        self.tree.column("team", width=240, anchor="w")
+        self.tree.column("player", width=420, anchor="w")
         self.tree.pack(fill="both", expand=True, side="left")
-        scroll = ttk.Scrollbar(tree_frame, orient="vertical", command=self.tree.yview)
+        scroll = ttk.Scrollbar(table, orient="vertical", command=self.tree.yview)
         scroll.pack(side="right", fill="y")
         self.tree.configure(yscrollcommand=scroll.set)
-
-        controls = ttk.Frame(self)
-        controls.pack(fill="x", pady=(12, 0))
-        ttk.Button(controls, text="Добавить команду", command=self._add_team).pack(side="left", padx=(0, 8))
-        ttk.Button(controls, text="Добавить игрока", command=self._add_player).pack(side="left", padx=(0, 8))
-        ttk.Button(controls, text="Удалить выбранное", command=self._remove).pack(side="left", padx=(0, 8))
-        ttk.Button(controls, text="Сохранить", command=self._save).pack(side="left")
+        self.tree.bind("<Double-1>", lambda _e: self._add_player())
 
         self._render()
 
@@ -40,10 +47,11 @@ class TeamsTab(ttk.Frame):
             name = team.get("name", "")
             players = team.get("players", []) or [""]
             for i, player in enumerate(players):
-                self.tree.insert("", "end", values=(name if i == 0 else "", player), tags=(name, i))
+                self.tree.insert("", "end", values=(name if i == 0 else "", player),
+                                 tags=(name, i))
 
     def _add_team(self):
-        name = simpledialog.askstring("Новая команда", "Название команды:", parent=self)
+        name = simpledialog.askstring("Команды", "Название команды:", parent=self)
         if name:
             self.app.cfg.setdefault("teams", []).append({"name": name, "players": []})
             self._render()
@@ -51,11 +59,11 @@ class TeamsTab(ttk.Frame):
     def _add_player(self):
         selection = self.tree.selection()
         if not selection:
-            messagebox.showinfo("Выбор", "Сначала выберите строку команды")
+            messagebox.showinfo("Подсказка", "Выберите строку команды")
             return
         team_name = self.tree.item(selection[0], "values")[0]
         if not team_name:
-            messagebox.showinfo("Выбор", "Выберите строку с названием команды")
+            messagebox.showinfo("Подсказка", "Выберите строку с названием команды")
             return
         sid = simpledialog.askstring("Игрок", "Steam ID игрока (64-битный):", parent=self)
         if sid:
