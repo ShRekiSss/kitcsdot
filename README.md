@@ -19,6 +19,14 @@ python main.py
 
 Репозиторий: https://github.com/ShRekiSss/kitcsdot
 
+## Тесты
+
+```powershell
+python -m unittest discover -s tests -v
+```
+или `run_tests.bat`. Покрыто: модели, аналитика, хранилище, конфиг, OpenDota-парсер,
+Steam ID, поиск Steam/аккаунтов, GSI-парсер, GSI HTTP-сервер и импорт UI-модулей.
+
 ## Интерфейс
 
 Тёмный дашборд в духе Stratz/Leetify: сайдбар, KPI-карточки (матчи, winrate, KDA, игроки онлайн),

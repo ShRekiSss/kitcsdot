@@ -58,22 +58,31 @@ def local_accounts(steam_path: str) -> List[Tuple[str, str, str]]:
         return []
 
     accounts: List[Tuple[str, str, str]] = []
-    sid, account, persona = "", "", ""
+    sid, account, persona, pending = "", "", "", ""
     for raw in lines:
         line = raw.strip()
-        if line.endswith("{"):
-            key = line[:-1].strip().strip('"')
-            if key.isdigit() and len(key) >= 17:
-                sid, account, persona = key, "", ""
-        elif sid:
+        if sid:
             if line == "}":
-                if sid:
-                    accounts.append((sid, account, persona))
-                sid = ""
+                accounts.append((sid, account, persona))
+                sid, account, persona = "", "", ""
             elif line.startswith('"AccountName"'):
                 account = _vdf_value(line)
             elif line.startswith('"PersonaName"'):
                 persona = _vdf_value(line)
+            continue
+        # SteamID может стоять на одной строке с "{", а может — строкой выше.
+        if line == "{" and pending:
+            sid, account, persona, pending = pending, "", "", ""
+        elif line.endswith("{"):
+            key = line[:-1].strip().strip('"')
+            if key.isdigit() and len(key) >= 17:
+                sid, account, persona, pending = key, "", "", ""
+        elif line.startswith('"') and line.endswith('"'):
+            key = line.strip('"')
+            if key.isdigit() and len(key) >= 17:
+                pending = key
+            else:
+                pending = ""
     return accounts
 
 
