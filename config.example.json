@@ -19,7 +19,8 @@
   },
   "ui": {
     "refresh_seconds": 30,
-    "theme": "dark"
+    "theme": "dark",
+    "show_contest_modules": false
   },
   "first_run_browser_opened": false
 }

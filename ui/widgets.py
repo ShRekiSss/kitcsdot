@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import tkinter as tk
 
+from . import help as help_ui
 from . import theme
 
 
@@ -63,7 +64,8 @@ class RoundedButton(tk.Canvas):
     }
 
     def __init__(self, parent, text: str, command=None, kind: str = "ghost",
-                 width: int | None = None, height: int = 36, radius: int = 10):
+                 width: int | None = None, height: int = 36, radius: int = 10,
+                 help_key: str | None = None):
         self.text = text
         self.command = command
         self.kind = kind
@@ -78,6 +80,8 @@ class RoundedButton(tk.Canvas):
         self.bind("<Button-1>", lambda _e: self.command and self.command())
         self.bind("<Enter>", lambda _e: self._draw(self.hover))
         self.bind("<Leave>", lambda _e: self._draw(self.fill))
+        if help_key:
+            help_ui.attach(self, help_key)
 
     def _draw(self, fill):
         self.delete("all")
@@ -91,7 +95,8 @@ class RoundedButton(tk.Canvas):
 class NavItem(tk.Canvas):
     """Пункт сайдбара с иконкой и скруглённой подсветкой."""
 
-    def __init__(self, parent, icon: str, text: str, command=None, width: int = 208):
+    def __init__(self, parent, icon: str, text: str, command=None, width: int = 208,
+                 help_key: str | None = None):
         super().__init__(parent, width=width, height=40, bg=theme.SIDEBAR,
                          highlightthickness=0, bd=0, cursor="hand2")
         self.icon = icon
@@ -103,6 +108,8 @@ class NavItem(tk.Canvas):
         self.bind("<Button-1>", lambda _e: self.command and self.command())
         self.bind("<Enter>", lambda _e: self._hover(True))
         self.bind("<Leave>", lambda _e: self._hover(False))
+        if help_key:
+            help_ui.attach(self, help_key)
 
     def _hover(self, state):
         if not self.active:
@@ -135,12 +142,14 @@ class SectionCard(RoundedFrame):
     """Карточка с заголовком и телом .content."""
 
     def __init__(self, parent, title: str, hint: str = "", radius: int = 14,
-                 **kwargs):
+                 help_key: str | None = None, **kwargs):
         super().__init__(parent, radius=radius, **kwargs)
         head = tk.Frame(self.body, bg=theme.SURFACE)
         head.pack(fill="x", padx=18, pady=(15, 10))
         tk.Label(head, text=title, bg=theme.SURFACE, fg=theme.FG,
                  font=(theme.FONT, 11, "bold"), anchor="w").pack(side="left")
+        if help_key:
+            help_ui.badge(head, help_key, bg=theme.SURFACE).pack(side="left", padx=(4, 0))
         if hint:
             tk.Label(head, text=hint, bg=theme.SURFACE, fg=theme.MUTED,
                      font=(theme.FONT, 8), anchor="e").pack(side="right")

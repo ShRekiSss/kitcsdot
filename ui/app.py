@@ -6,7 +6,8 @@ import threading
 import tkinter as tk
 from tkinter import messagebox, ttk
 
-from core import browser, steam_detect, storage
+from core import steam_detect, storage
+from core.game_launcher import cs2_cfg_dir
 from core import config as config_module
 from core.assets import asset_path
 from core.game_launcher import launch_game
@@ -15,6 +16,7 @@ from core.gsi_server import GSIServer
 from core.models import Match
 from core.opendota import fetch_recent
 from core.steam_api import fetch_cs2_lifetime, get_player_names
+from . import help as help_ui
 from . import theme
 from .page_dashboard import DashboardPage
 from .widgets import NavItem, RoundedButton
@@ -23,6 +25,9 @@ from .tab_matches import MatchesTab
 from .tab_settings import SettingsTab
 from .tab_stats import StatsTab
 from .tab_teams import TeamsTab
+from .tab_contest_tournament import ContestTournamentTab
+from .tab_contest_analytics import ContestAnalyticsTab
+from .tab_contest_tech import ContestTechTab
 
 PAGES = [
     ("dashboard", "Обзор", "Сводка по командам и последним матчам"),
@@ -30,8 +35,13 @@ PAGES = [
     ("teams", "Команды", "Составы и привязка Steam ID"),
     ("matches", "Матчи", "История и полная статистика игроков"),
     ("stats", "Статистика", "Winrate команд и личные встречи"),
+    ("tournament", "Турнир (А)", "Конкурсный модуль А: положение, сетка, смета, презентация"),
+    ("contest_analytics", "Аналитика (Б)", "Конкурсный модуль Б: очистка данных, Excel и презентация"),
+    ("tech", "Техника (В)", "Конкурсный модуль В: чек-листы, хронометраж и отчёты"),
     ("settings", "Настройки", "Steam, API и GSI"),
 ]
+
+CONTEST_KEYS = {"tournament", "contest_analytics", "tech"}
 
 
 class LauncherApp(tk.Tk):
@@ -42,7 +52,7 @@ class LauncherApp(tk.Tk):
         self.team_map = self._build_team_map()
         self._autodetect_steam()
         self._steam_was_started = steam_detect.ensure_steam(self.cfg.get("steam_path", ""))
-        self._maybe_open_browser()
+        self._maybe_start_steam()
         self.gsi_server: GSIServer | None = None
         self.gsi_tracker = GSITracker(
             self.team_map,
@@ -79,17 +89,21 @@ class LauncherApp(tk.Tk):
         self._build_brand(sidebar)
 
         icons = {"dashboard": "▦", "live": "◉", "teams": "◇",
-                 "matches": "≡", "stats": "▤", "settings": "⚙"}
+                 "matches": "≡", "stats": "▤", "tournament": "◈",
+                 "contest_analytics": "▥", "tech": "✚", "settings": "⚙"}
         self.nav_buttons = {}
         for key, label, _ in PAGES:
             item = NavItem(sidebar, icons.get(key, "•"), label,
-                           command=lambda k=key: self.show_page(k))
-            item.pack(fill="x", padx=11, pady=1)
+                           command=lambda k=key: self.show_page(k),
+                           help_key=f"nav_{key}")
             self.nav_buttons[key] = item
+            if key not in CONTEST_KEYS or self._contest_visible():
+                item.pack(fill="x", padx=11, pady=1)
 
         self.sidebar_status = tk.Label(sidebar, text="GSI: выключен", bg=theme.SIDEBAR,
                                        fg=theme.MUTED, font=(theme.FONT, 8), anchor="w")
         self.sidebar_status.pack(side="bottom", fill="x", padx=18, pady=(0, 8))
+        help_ui.attach(self.sidebar_status, "sidebar_gsi")
         tk.Label(sidebar, text="v0.1 beta", bg=theme.SIDEBAR, fg="#4a5066",
                  font=(theme.FONT, 8), anchor="w").pack(side="bottom", fill="x", padx=18, pady=(0, 14))
 
@@ -108,8 +122,11 @@ class LauncherApp(tk.Tk):
         self.header_pill = tk.Label(header, text="  GSI: —  ", bg=theme.ELEVATED,
                                     fg=theme.MUTED, font=(theme.FONT, 8, "bold"), pady=6)
         self.header_pill.pack(side="right", padx=(10, 0))
+        help_ui.attach(self.header_pill, "gsi_status")
+        RoundedButton(header, "?  Методичка", help_ui.show_guide, "ghost",
+                      height=34, help_key="index").pack(side="right", padx=(8, 0))
         RoundedButton(header, "⟳  Обновить", self._refresh_tabs, "ghost",
-                      height=34).pack(side="right")
+                      height=34, help_key="act_refresh").pack(side="right")
 
         tk.Frame(main, bg=theme.BORDER, height=1).pack(fill="x", padx=26, pady=(14, 0))
         self.content = tk.Frame(main, bg=theme.BG)
@@ -121,6 +138,9 @@ class LauncherApp(tk.Tk):
             "teams": TeamsTab(self.content, self),
             "matches": MatchesTab(self.content, self),
             "stats": StatsTab(self.content, self),
+            "tournament": ContestTournamentTab(self.content, self),
+            "contest_analytics": ContestAnalyticsTab(self.content, self),
+            "tech": ContestTechTab(self.content, self),
             "settings": SettingsTab(self.content, self),
         }
 
@@ -140,6 +160,7 @@ class LauncherApp(tk.Tk):
                  font=(theme.FONT, 8), anchor="w").pack(anchor="w")
 
     def show_page(self, page: str) -> None:
+        self.current_page = page
         for key, item in self.nav_buttons.items():
             item.set_active(key == page)
         for frame in self.pages.values():
@@ -184,12 +205,17 @@ class LauncherApp(tk.Tk):
             config_module.save_config(self.cfg)
             self.after(0, lambda: self.set_status(f"Steam найден автоматически: {found}"))
 
-    def _maybe_open_browser(self) -> None:
+    def _maybe_start_steam(self) -> None:
+        """При первом запуске без API-ключа стартуем Steam, а не браузер."""
         if self.cfg.get("steam_api_key") or self.cfg.get("first_run_browser_opened"):
             return
         self.cfg["first_run_browser_opened"] = True
         config_module.save_config(self.cfg)
-        browser.open_api_key()
+        self.launch_steam()
+
+    def launch_steam(self) -> bool:
+        """Запустить клиент Steam (если он уже работает — ничего не делаем)."""
+        return steam_detect.ensure_steam(self.cfg.get("steam_path", ""))
 
     def _on_live_players(self, info: dict) -> None:
         def apply():
@@ -200,6 +226,23 @@ class LauncherApp(tk.Tk):
                 fg=theme.GREEN if count else theme.MUTED,
             )
         self.after(0, apply)
+
+    def _contest_visible(self) -> bool:
+        return bool(self.cfg.get("ui", {}).get("show_contest_modules", False))
+
+    def apply_contest_visibility(self) -> None:
+        """Показать/скрыть пункты конкурсных модулей по галочке в Настройках."""
+        visible = self._contest_visible()
+        for key in CONTEST_KEYS:
+            item = self.nav_buttons.get(key)
+            if item is None:
+                continue
+            if visible and not item.winfo_ismapped():
+                item.pack(fill="x", padx=11, pady=1)
+            elif not visible and item.winfo_ismapped():
+                item.pack_forget()
+        if not visible and getattr(self, "current_page", "") in CONTEST_KEYS:
+            self.show_page("dashboard")
 
     def _build_team_map(self) -> dict:
         result = {}
@@ -228,12 +271,22 @@ class LauncherApp(tk.Tk):
         except Exception as exc:
             self.gsi_server = None
             messagebox.showerror("GSI", f"Не удалось запустить сервер: {exc}")
-        running = bool(self.gsi_server and self.gsi_server._httpd)
+        running = bool(self.gsi_server and self.gsi_server.is_running)
         if hasattr(self, "sidebar_status"):
             self.sidebar_status.configure(
                 text=f"GSI: порт {gsi_cfg['port']}" if running else "GSI: выключен",
                 fg=theme.GREEN if running else theme.MUTED,
             )
+
+    def install_gsi_config(self) -> str:
+        """Установить GSI-конфиг в папку cfg CS2 и показать результат."""
+        gsi_cfg = self.cfg["gsi"]
+        target = GSIServer.write_cfg(
+            cs2_cfg_dir(self.cfg.get("steam_path", "")),
+            gsi_cfg["port"], gsi_cfg["path"],
+        )
+        self.set_status(f"GSI-конфиг установлен: {target}. Перезапустите CS2, если она открыта.")
+        return target
 
     def _on_gsi_match(self, match) -> None:
         storage.upsert_match(self.matches, match)
@@ -261,10 +314,14 @@ class LauncherApp(tk.Tk):
             return
         self.set_status("Загрузка матчей из OpenDota…")
 
+        def on_progress(done: int, total: int) -> None:
+            self.after(0, lambda: self.set_status(f"OpenDota: загружено {done}/{total} матчей…"))
+
         def worker():
             try:
                 limit = int(self.cfg["opendota"].get("matches_limit", 20))
-                found = fetch_recent(str(steam_id), self.team_map, limit)
+                found = fetch_recent(str(steam_id), self.team_map, limit,
+                                     on_progress=on_progress)
                 for match in found:
                     storage.upsert_match(self.matches, match)
                 storage.save_matches(self.matches)

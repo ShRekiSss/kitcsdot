@@ -9,7 +9,7 @@ from .widgets import RoundedFrame, SectionCard
 
 
 class LiveTab(tk.Frame):
-    COLS = ("mark", "name", "team", "side", "kills", "deaths", "assists", "damage", "sid")
+    COLS = ("mark", "name", "team", "side", "kills", "deaths", "assists", "damage", "adr", "sid")
 
     def __init__(self, parent, app):
         super().__init__(parent, bg=theme.BG)
@@ -20,17 +20,21 @@ class LiveTab(tk.Frame):
         self.info_var = tk.StringVar(
             value="Нет активного матча. Запустите CS2 с подключённым GSI-сервером."
         )
-        tk.Label(banner.body, textvariable=self.info_var, bg=theme.SURFACE,
-                 fg=theme.FG, font=(theme.FONT, 10), anchor="w", justify="left",
-                 wraplength=860).pack(fill="x", padx=18, pady=16)
+        from . import help as help_ui
+        info_label = tk.Label(banner.body, textvariable=self.info_var, bg=theme.SURFACE,
+                              fg=theme.FG, font=(theme.FONT, 10), anchor="w", justify="left",
+                              wraplength=860)
+        info_label.pack(fill="x", padx=18, pady=16)
+        help_ui.attach(info_label, "live_banner")
 
-        card = SectionCard(self, "Подключённые игроки")
+        card = SectionCard(self, "Подключённые игроки", help_key="live_players")
         card.pack(fill="both", expand=True)
         self.tree = ttk.Treeview(card.content, columns=self.COLS, show="headings", height=14)
         heads = {
             "mark": ("", 90), "name": ("Игрок", 170), "team": ("Команда", 130),
             "side": ("Сторона", 85), "kills": ("K", 45), "deaths": ("D", 45),
-            "assists": ("A", 45), "damage": ("Урон", 70), "sid": ("Steam ID", 210),
+            "assists": ("A", 45), "damage": ("Урон", 70), "adr": ("ADR", 55),
+            "sid": ("Steam ID", 210),
         }
         for col, (text, width) in heads.items():
             self.tree.heading(col, text=text)
@@ -54,5 +58,5 @@ class LiveTab(tk.Frame):
             self.tree.insert("", "end", values=(
                 mark, p.get("name", ""), p.get("team", ""), p.get("side", ""),
                 p.get("kills", 0), p.get("deaths", 0), p.get("assists", 0),
-                p.get("damage", 0), p.get("steam_id", ""),
+                p.get("damage", 0), p.get("adr", 0), p.get("steam_id", ""),
             ))

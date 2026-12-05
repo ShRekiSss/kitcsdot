@@ -5,6 +5,7 @@ import tkinter as tk
 from tkinter import ttk
 
 from core.analyzer import format_duration
+from . import help as help_ui
 from . import theme
 from .components import DarkCombo
 from .widgets import SectionCard
@@ -17,12 +18,13 @@ class MatchesTab(tk.Frame):
         super().__init__(parent, bg=theme.BG)
         self.app = app
 
-        top = SectionCard(self, "Матчи")
+        top = SectionCard(self, "Матчи", help_key="matches_table")
         top.pack(fill="both", expand=True, pady=(0, 12))
         self.filter_var = tk.StringVar(value="Все")
         combo = DarkCombo(top.head, self.filter_var,
                           ["Все", "dota", "cs2", "manual"], width=10,
                           command=lambda _v: self.refresh())
+        help_ui.attach(combo, "matches_table")
         combo.pack(side="right")
         tk.Label(top.head, text="Игра:", bg=theme.SURFACE, fg=theme.MUTED,
                  font=(theme.FONT, 9)).pack(side="right", padx=(0, 6))
@@ -45,7 +47,8 @@ class MatchesTab(tk.Frame):
         self.tree.tag_configure("loss", foreground=theme.RED)
         self.tree.bind("<<TreeviewSelect>>", self._on_select)
 
-        bottom = SectionCard(self, "Статистика игроков выбранного матча")
+        bottom = SectionCard(self, "Статистика игроков выбранного матча",
+                             help_key="matches_players")
         bottom.pack(fill="both", expand=True)
         pwrap = tk.Frame(bottom.content, bg=theme.SURFACE)
         pwrap.pack(fill="both", expand=True)

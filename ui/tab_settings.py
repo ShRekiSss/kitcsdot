@@ -5,6 +5,7 @@ import tkinter as tk
 from tkinter import messagebox, simpledialog, ttk
 
 from core import browser, steam_detect
+from . import help as help_ui
 from . import theme
 from .widgets import RoundedButton, SectionCard
 
@@ -32,6 +33,8 @@ class SettingsTab(tk.Frame):
             "gsi.path": tk.StringVar(value=cfg["gsi"]["path"]),
             "opendota.matches_limit": tk.StringVar(value=str(cfg["opendota"]["matches_limit"])),
             "gsi.autostart": tk.BooleanVar(value=bool(cfg["gsi"]["autostart"])),
+            "ui.show_contest_modules": tk.BooleanVar(
+                value=bool(cfg["ui"].get("show_contest_modules", False))),
         }
         form = card.content
         rows = [
@@ -42,27 +45,61 @@ class SettingsTab(tk.Frame):
             ("GSI путь", "gsi.path"),
             ("Лимит матчей Dota", "opendota.matches_limit"),
         ]
+        help_keys = {
+            "steam_path": "settings_steam_path",
+            "steam_api_key": "settings_api_key",
+            "my_steam_id": "settings_my_steam_id",
+            "gsi.port": "settings_gsi_port",
+            "gsi.path": "settings_gsi_path",
+            "opendota.matches_limit": "settings_limit",
+        }
         for i, (label, key) in enumerate(rows):
-            tk.Label(form, text=label, bg=theme.SURFACE, fg=theme.MUTED,
-                     font=(theme.FONT, 9), anchor="w").grid(row=i, column=0,
-                                                            sticky="w", pady=7)
+            cell = tk.Frame(form, bg=theme.SURFACE)
+            cell.grid(row=i, column=0, sticky="w", pady=7)
+            tk.Label(cell, text=label, bg=theme.SURFACE, fg=theme.MUTED,
+                     font=(theme.FONT, 9), anchor="w").pack(side="left")
+            help_ui.badge(cell, help_keys[key], bg=theme.SURFACE).pack(side="left", padx=(4, 0))
             entry = ttk.Entry(form, textvariable=self.vars[key], width=52)
             if key == "steam_api_key":
                 entry.configure(show="•")
             entry.grid(row=i, column=1, sticky="ew", padx=(16, 0), pady=7)
-        ttk.Checkbutton(form, text="Запускать GSI-сервер при старте",
-                        variable=self.vars["gsi.autostart"]).grid(
-            row=len(rows), column=1, sticky="w", pady=(10, 0))
+        autostart = ttk.Checkbutton(form, text="Запускать GSI-сервер при старте",
+                                    variable=self.vars["gsi.autostart"])
+        autostart.grid(row=len(rows), column=1, sticky="w", pady=(10, 0))
+        help_ui.attach(autostart, "settings_autostart")
+        show_contest = ttk.Checkbutton(
+            form, text="Показывать конкурсные модули (А, Б, В) в меню — применяется сразу",
+            variable=self.vars["ui.show_contest_modules"],
+            command=self._toggle_contest)
+        show_contest.grid(row=len(rows) + 1, column=1, sticky="w", pady=(4, 0))
+        help_ui.attach(show_contest, "ui_show_contest")
         form.columnconfigure(1, weight=1)
 
-        helper = SectionCard(self, "Помощь", height=136)
+        helper = SectionCard(self, "Помощь", height=180, help_key="index")
         helper.pack(fill="x")
-        hrow = tk.Frame(helper.content, bg=theme.SURFACE)
-        hrow.pack(fill="x")
-        RoundedButton(hrow, "Найти Steam", self._detect_steam).pack(side="left")
-        RoundedButton(hrow, "Открыть API-ключ", browser.open_api_key).pack(side="left", padx=(8, 0))
-        RoundedButton(hrow, "Мой профиль / SteamID", browser.open_profile).pack(side="left", padx=(8, 0))
-        RoundedButton(hrow, "Найти аккаунты Steam", self._detect_accounts).pack(side="left", padx=(8, 0))
+        hrow1 = tk.Frame(helper.content, bg=theme.SURFACE)
+        hrow1.pack(fill="x")
+        hrow2 = tk.Frame(helper.content, bg=theme.SURFACE)
+        hrow2.pack(fill="x", pady=(8, 0))
+        RoundedButton(hrow1, "Найти Steam", self._detect_steam,
+                      help_key="settings_steam_path").pack(side="left")
+        RoundedButton(hrow1, "▶  Запустить Steam", self._launch_steam, "accent",
+                      help_key="steam_launch").pack(side="left", padx=(8, 0))
+        RoundedButton(hrow1, "Открыть API-ключ", browser.open_api_key,
+                      help_key="settings_api_key").pack(side="left", padx=(8, 0))
+        RoundedButton(hrow2, "Мой профиль / SteamID", browser.open_profile,
+                      help_key="settings_my_steam_id").pack(side="left")
+        RoundedButton(hrow2, "Найти аккаунты Steam", self._detect_accounts,
+                      help_key="settings_my_steam_id").pack(side="left", padx=(8, 0))
+        RoundedButton(hrow2, "Установить GSI-конфиг", self._install_gsi, "accent",
+                      help_key="settings_gsi_path").pack(side="left", padx=(8, 0))
+
+    def _toggle_contest(self):
+        """Галочка действует сразу, без нажатия «Сохранить настройки»."""
+        self.app.cfg["ui"]["show_contest_modules"] = bool(
+            self.vars["ui.show_contest_modules"].get())
+        self.app.apply_contest_visibility()
+        self.app.save_all()
 
     def _detect_steam(self):
         found = steam_detect.find_steam()
@@ -73,6 +110,14 @@ class SettingsTab(tk.Frame):
             messagebox.showinfo("Steam", f"Найден: {found}")
         else:
             messagebox.showwarning("Steam", "Steam не найден. Укажите путь вручную.")
+
+    def _launch_steam(self):
+        if self.app.launch_steam():
+            messagebox.showinfo("Steam", "Клиент Steam запускается")
+        elif steam_detect.is_steam_running():
+            messagebox.showinfo("Steam", "Steam уже запущен")
+        else:
+            messagebox.showwarning("Steam", "Не найден steam.exe. Укажите путь вручную.")
 
     def _detect_accounts(self):
         accounts = steam_detect.local_accounts(self.vars["steam_path"].get())
@@ -91,7 +136,15 @@ class SettingsTab(tk.Frame):
         if index:
             self.vars["my_steam_id"].set(accounts[index - 1][0])
 
+    def _install_gsi(self):
+        try:
+            target = self.app.install_gsi_config()
+            messagebox.showinfo("Готово", f"Файл создан:\n{target}\n\nПерезапустите CS2.")
+        except Exception as exc:
+            messagebox.showerror("Ошибка", str(exc))
+
     def _save(self):
+        old_id = str(self.app.cfg.get("my_steam_id") or "")
         cfg = self.app.cfg
         cfg["steam_path"] = self.vars["steam_path"].get()
         cfg["steam_api_key"] = self.vars["steam_api_key"].get()
@@ -100,9 +153,16 @@ class SettingsTab(tk.Frame):
         cfg["gsi"]["path"] = self.vars["gsi.path"].get() or "/cs2"
         cfg["opendota"]["matches_limit"] = int(self.vars["opendota.matches_limit"].get() or 20)
         cfg["gsi"]["autostart"] = bool(self.vars["gsi.autostart"].get())
+        cfg["ui"]["show_contest_modules"] = bool(
+            self.vars["ui.show_contest_modules"].get())
         self.app.gsi_tracker.my_steam_id = cfg["my_steam_id"]
+        if str(cfg["my_steam_id"]) != old_id:
+            from core import opendota, steam_api
+            opendota.clear_cache()
+            steam_api.clear_cache()
         self.app.rebuild_team_map()
         self.app.save_all()
+        self.app.apply_contest_visibility()
         messagebox.showinfo("Готово", "Настройки сохранены")
 
     def _restart_gsi(self):

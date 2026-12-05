@@ -5,6 +5,7 @@ import tkinter as tk
 from tkinter import ttk
 
 from core.analyzer import team_summaries
+from . import help as help_ui
 from . import theme
 from .components import BarRow, FormStrip, KpiCard
 from .widgets import RoundedButton, RoundedFrame
@@ -17,10 +18,10 @@ class DashboardPage(tk.Frame):
 
         kpis = tk.Frame(self, bg=theme.BG)
         kpis.pack(fill="x")
-        self.kpi_matches = KpiCard(kpis, "Матчей", "0")
-        self.kpi_winrate = KpiCard(kpis, "Winrate", "—", theme.GREEN)
-        self.kpi_kda = KpiCard(kpis, "KDA", "—", theme.CYAN)
-        self.kpi_live = KpiCard(kpis, "В сети", "0", theme.YELLOW)
+        self.kpi_matches = KpiCard(kpis, "Матчей", "0", help_key="kpi_matches")
+        self.kpi_winrate = KpiCard(kpis, "Winrate", "—", theme.GREEN, "kpi_winrate")
+        self.kpi_kda = KpiCard(kpis, "KDA", "—", theme.CYAN, "kpi_kda")
+        self.kpi_live = KpiCard(kpis, "В сети", "0", theme.YELLOW, "kpi_live")
         for card in (self.kpi_matches, self.kpi_winrate, self.kpi_kda, self.kpi_live):
             card.pack(side="left", fill="both", expand=True, padx=(0, 10))
 
@@ -43,11 +44,13 @@ class DashboardPage(tk.Frame):
         for child in frame.winfo_children():
             child.destroy()
 
-    def _heading(self, parent, title: str, right_text: str = ""):
+    def _heading(self, parent, title: str, right_text: str = "", help_key: str | None = None):
         head = tk.Frame(parent, bg=theme.SURFACE)
         head.pack(fill="x", padx=16, pady=(14, 8))
         tk.Label(head, text=title, bg=theme.SURFACE, fg=theme.FG,
                  font=(theme.FONT, 12, "bold"), anchor="w").pack(side="left")
+        if help_key:
+            help_ui.badge(head, help_key, bg=theme.SURFACE).pack(side="left", padx=(4, 0))
         if right_text:
             tk.Label(head, text=right_text, bg=theme.SURFACE, fg=theme.MUTED,
                      font=(theme.FONT, 9)).pack(side="right")
@@ -56,7 +59,7 @@ class DashboardPage(tk.Frame):
     def _render_recent(self):
         self._clear(self.left_body)
         matches = sorted(self.app.matches, key=lambda m: m.date, reverse=True)
-        self._heading(self.left_body, "Последние матчи", f"всего: {len(matches)}")
+        self._heading(self.left_body, "Последние матчи", f"всего: {len(matches)}", "recent")
         strip = FormStrip(self.left_body)
         strip.pack(fill="x", padx=16)
         self._place_strip(strip, matches)
@@ -98,7 +101,7 @@ class DashboardPage(tk.Frame):
 
     def _render_teams(self):
         self._clear(self.right_body)
-        self._heading(self.right_body, "Команды", "winrate")
+        self._heading(self.right_body, "Команды", "winrate", "teams_winrate")
         body = tk.Frame(self.right_body, bg=theme.SURFACE)
         body.pack(fill="x", padx=16, pady=(0, 12))
         summaries = team_summaries(self.app.matches)
@@ -118,10 +121,14 @@ class DashboardPage(tk.Frame):
         inner.pack(fill="x", padx=18, pady=15)
         tk.Label(inner, text="Быстрый старт", bg=theme.SURFACE, fg=theme.FG,
                  font=(theme.FONT, 11, "bold")).pack(side="left", padx=(0, 16))
-        RoundedButton(inner, "▶  Dota 2", self.app.launch_dota, "accent").pack(side="left", padx=(0, 8))
-        RoundedButton(inner, "▶  CS2", self.app.launch_cs2, "accent").pack(side="left", padx=(0, 8))
-        RoundedButton(inner, "⟳  OpenDota", self.app.fetch_dota, "ghost").pack(side="left", padx=(0, 8))
-        RoundedButton(inner, "⟳  Steam API", self.app.fetch_cs2_steam, "ghost").pack(side="left")
+        RoundedButton(inner, "▶  Dota 2", self.app.launch_dota, "accent",
+                      help_key="act_launch_dota").pack(side="left", padx=(0, 8))
+        RoundedButton(inner, "▶  CS2", self.app.launch_cs2, "accent",
+                      help_key="act_launch_cs2").pack(side="left", padx=(0, 8))
+        RoundedButton(inner, "⟳  OpenDota", self.app.fetch_dota, "ghost",
+                      help_key="act_fetch_dota").pack(side="left", padx=(0, 8))
+        RoundedButton(inner, "⟳  Steam API", self.app.fetch_cs2_steam, "ghost",
+                      help_key="act_fetch_cs2").pack(side="left")
         self.status = tk.Label(inner, text="", bg=theme.SURFACE, fg=theme.MUTED,
                                font=(theme.FONT, 9), anchor="e")
         self.status.pack(side="right")

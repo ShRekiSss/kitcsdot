@@ -4,6 +4,7 @@ from __future__ import annotations
 import tkinter as tk
 from tkinter import ttk
 
+from . import help as help_ui
 from . import theme
 from .widgets import RoundedFrame
 
@@ -11,7 +12,8 @@ from .widgets import RoundedFrame
 class KpiCard(RoundedFrame):
     """Скруглённая карточка с большой цифрой и подписью."""
 
-    def __init__(self, parent, title: str, value: str = "—", accent: str = theme.ACCENT):
+    def __init__(self, parent, title: str, value: str = "—", accent: str = theme.ACCENT,
+                 help_key: str | None = None):
         super().__init__(parent, radius=14, height=104)
         self.accent = accent
         body = self.body
@@ -22,6 +24,8 @@ class KpiCard(RoundedFrame):
         dot.create_oval(0, 0, 8, 8, fill=accent, outline="")
         tk.Label(top, text=title.upper(), bg=theme.SURFACE, fg=theme.MUTED,
                  font=(theme.FONT, 8, "bold"), anchor="w").pack(side="left")
+        if help_key:
+            help_ui.badge(top, help_key, bg=theme.SURFACE).pack(side="left", padx=(4, 0))
         self.value = tk.Label(body, text=value, bg=theme.SURFACE, fg=theme.FG,
                               font=(theme.FONT, 24, "bold"), anchor="w")
         self.value.pack(fill="x", padx=16, pady=(4, 0))

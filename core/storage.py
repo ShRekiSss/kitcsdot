@@ -3,11 +3,13 @@ from __future__ import annotations
 
 import json
 import os
-from typing import List
+from typing import Iterable, List
 
+from .io_utils import atomic_write_json, backup_broken
 from .models import Match
+from .paths import user_data_dir
 
-STORAGE_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), "matches.json")
+STORAGE_PATH = os.path.join(user_data_dir(), "matches.json")
 
 
 def load_matches(path: str = STORAGE_PATH) -> List[Match]:
@@ -16,14 +18,34 @@ def load_matches(path: str = STORAGE_PATH) -> List[Match]:
     try:
         with open(path, "r", encoding="utf-8") as f:
             data = json.load(f)
-        return [Match.from_dict(d) for d in data if isinstance(d, dict)]
-    except (json.JSONDecodeError, OSError):
+        if not isinstance(data, list):
+            raise ValueError("storage is not a list")
+    except (json.JSONDecodeError, OSError, ValueError, TypeError):
+        backup_broken(path)
         return []
 
+    result: List[Match] = []
+    seen = set()
+    for item in data:
+        if not isinstance(item, dict):
+            continue
+        try:
+            match = Match.from_dict(item)
+        except Exception:
+            continue
+        if match.id and match.id in seen:
+            continue
+        if match.id:
+            seen.add(match.id)
+        result.append(match)
+    return result
 
-def save_matches(matches: List[Match], path: str = STORAGE_PATH) -> None:
-    with open(path, "w", encoding="utf-8") as f:
-        json.dump([m.to_dict() for m in matches], f, ensure_ascii=False, indent=2)
+
+def save_matches(matches: Iterable[Match], path: str = STORAGE_PATH) -> None:
+    unique: dict[str, Match] = {}
+    for match in matches:
+        unique[match.id or f"__anon_{len(unique)}"] = match
+    atomic_write_json(path, [m.to_dict() for m in unique.values()])
 
 
 def upsert_match(matches: List[Match], match: Match) -> List[Match]:
@@ -34,3 +56,19 @@ def upsert_match(matches: List[Match], match: Match) -> List[Match]:
             return matches
     matches.append(match)
     return matches
+
+
+def add_matches(matches: List[Match], incoming: Iterable[Match]) -> int:
+    """Добавляет/обновляет несколько матчей, возвращает число изменений."""
+    changed = 0
+    for match in incoming:
+        for i, existing in enumerate(matches):
+            if existing.id == match.id:
+                if existing != match:
+                    matches[i] = match
+                    changed += 1
+                break
+        else:
+            matches.append(match)
+            changed += 1
+    return changed

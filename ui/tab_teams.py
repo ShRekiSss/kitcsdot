@@ -21,7 +21,7 @@ class TeamsTab(tk.Frame):
         RoundedButton(bar, "Сохранить", self._save, "accent").pack(side="right")
 
         card = SectionCard(self, "Составы команд",
-                           "двойной клик — добавить игрока")
+                           "двойной клик — добавить игрока", help_key="teams_table")
         card.pack(fill="both", expand=True)
 
         table = tk.Frame(card.content, bg=theme.SURFACE)

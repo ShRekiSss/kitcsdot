@@ -1,8 +1,11 @@
 __pycache__/
 *.py[cod]
 build/
-dist/
+dist/*
+!dist/kitcsdot.exe
 *.spec
 config.json
 matches.json
 *.log
+*.corrupt
+*.corrupt.*
